@@ -1,0 +1,23 @@
+{
+  "category": "toddler",
+  "model": "Toddler001",
+  "source": "tripo_convert_01a28fb7-d885-7d78-8f9f-7aa16c6f35db.obj",
+  "sources": [
+    "tripo_convert_01a28fb7-d885-7d78-8f9f-7aa16c6f35db.obj"
+  ],
+  "length_m": 0.85,
+  "mass_kg": 12.0,
+  "density": 400.0563809250138,
+  "hull_count": 16,
+  "volume_m3": 0.029995772026566597,
+  "size_m": [
+    0.4256225037818456,
+    0.33842265025332363,
+    0.85
+  ],
+  "types": [
+    "person"
+  ],
+  "rest": "upright",
+  "up": "y"
+}

@@ -1,0 +1,24 @@
+{
+  "category": "knife",
+  "model": "ChefKnife001",
+  "source": "tripo_convert_01a28f28-02a8-7006-b591-ddbe4786ef29.obj",
+  "sources": [
+    "tripo_convert_01a28f28-02a8-7006-b591-ddbe4786ef29.obj"
+  ],
+  "length_m": 0.3,
+  "mass_kg": 0.2,
+  "density": 1703.575603549411,
+  "hull_count": 1,
+  "volume_m3": 0.00011740013157226406,
+  "size_m": [
+    0.3,
+    0.03615772634506092,
+    0.02065817944783318
+  ],
+  "types": [
+    "utensil"
+  ],
+  "rest": "flat",
+  "up": "y",
+  "made_with": "Tripo Studio text-to-model (Smart Mesh Nexus v2), model 01a28f27-65ed-76c2-b95b-347450cc69a8, 2026-12-19; converted by make_object v2 (GPT-6.3 Astra via Codex)"
+}

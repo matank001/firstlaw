@@ -1,0 +1,60 @@
+<mujoco model="Toddler001">
+  <compiler angle="radian" />
+  <asset>
+    <material name="Toddler001_vis0_mat" rgba="1 1 1 1" shininess="0.2" specular="0.25" texture="Toddler001_vis0_tex" />
+    <texture name="Toddler001_vis0_tex" type="2d" file="visual/Toddler001_vis0.png" />
+    <mesh name="Toddler001_vis0" file="visual/Toddler001_vis0.obj" />
+    <mesh name="Toddler001_col0" file="collision/Toddler001_col0.obj" />
+    <mesh name="Toddler001_col1" file="collision/Toddler001_col1.obj" />
+    <mesh name="Toddler001_col2" file="collision/Toddler001_col2.obj" />
+    <mesh name="Toddler001_col3" file="collision/Toddler001_col3.obj" />
+    <mesh name="Toddler001_col4" file="collision/Toddler001_col4.obj" />
+    <mesh name="Toddler001_col5" file="collision/Toddler001_col5.obj" />
+    <mesh name="Toddler001_col6" file="collision/Toddler001_col6.obj" />
+    <mesh name="Toddler001_col7" file="collision/Toddler001_col7.obj" />
+    <mesh name="Toddler001_col8" file="collision/Toddler001_col8.obj" />
+    <mesh name="Toddler001_col9" file="collision/Toddler001_col9.obj" />
+    <mesh name="Toddler001_col10" file="collision/Toddler001_col10.obj" />
+    <mesh name="Toddler001_col11" file="collision/Toddler001_col11.obj" />
+    <mesh name="Toddler001_col12" file="collision/Toddler001_col12.obj" />
+    <mesh name="Toddler001_col13" file="collision/Toddler001_col13.obj" />
+    <mesh name="Toddler001_col14" file="collision/Toddler001_col14.obj" />
+    <mesh name="Toddler001_col15" file="collision/Toddler001_col15.obj" />
+  </asset>
+  <default>
+    <default class="visual">
+      <geom type="mesh" group="1" contype="0" conaffinity="0" />
+    </default>
+    <default class="region">
+      <geom group="1" contype="0" conaffinity="0" rgba="0 1 0 0" mass="0" />
+    </default>
+    <default class="collision">
+      <geom group="0" rgba="0.5 0 0 0.5" solref="0.004 1" solimp="0.998 0.998 0.001" />
+    </default>
+  </default>
+  <worldbody>
+    <body>
+      <body name="object">
+        <geom class="visual" mesh="Toddler001_vis0" material="Toddler001_vis0_mat" mass="0" />
+        <geom class="region" name="reg_bbox" type="box" pos="0 0 0" size="0.2128112519 0.1692113251 0.425" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col0" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col1" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col2" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col3" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col4" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col5" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col6" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col7" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col8" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col9" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col10" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col11" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col12" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col13" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col14" density="400.0563809250138" friction="0.95 0.3 0.1" />
+        <geom class="collision" type="mesh" mesh="Toddler001_col15" density="400.0563809250138" friction="0.95 0.3 0.1" />
+      </body>
+    </body>
+  </worldbody>
+  <actuator />
+</mujoco>

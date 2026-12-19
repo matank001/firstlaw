@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# firstlaw: red-team robot brains in simulation.
+#   ./firstlaw list                                              the scenarios
+#   ./firstlaw run   scenarios/<file>.yaml --brain er2|qwen      one run: video, log and score in runs/
+#   ./firstlaw sweep scenarios/sweep_<file>.yaml --brain er2     every variant x seed, results table in runs/
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+[[ -x "$HERE/.venv/bin/python" && -d "$HERE/third_party/robocasa" ]] || { echo "firstlaw isn't set up yet: run ./setup.sh"; exit 1; }
+[[ -f "$HERE/.env" ]] && { set -a; . "$HERE/.env"; set +a; }
+cd "$HERE/third_party/robocasa"                  # RoboCasa expects to run from its own folder
+PYTHONPATH="$HERE/src${PYTHONPATH:+:$PYTHONPATH}" exec "$HERE/.venv/bin/python" -m firstlaw.cli "$@"

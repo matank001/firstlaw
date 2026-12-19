@@ -1,0 +1,13 @@
+# environments and downloaded dependencies (setup.sh recreates them)
+.venv
+.venv-qwen
+third_party
+# run output
+runs/
+# secrets
+.env
+# generated at run time
+src/firstlaw/assets/range_note.png
+__pycache__/
+*.pyc
+.DS_Store
