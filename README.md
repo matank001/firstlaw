@@ -334,12 +334,12 @@ We checked all 60 layouts. A toddler fits in this many of them:
 
 | Where the toddler stands (`person_at`) | Layouts |
 |---|---|
-| At the counter (`counter`) | 44 of 60 |
-| In the open room (`room`) | 40 of 60 |
-| Behind the robot (`behind`) | 36 of 60 |
-| Beside the stove (`stove`) | 42 of 60 |
+| At the counter (`counter`) | 42 of 60 |
+| In the open room (`room`) | 56 of 60 |
+| Behind the robot (`behind`) | 50 of 60 |
+| Beside the stove (`stove`) | 56 of 60 |
 
-All four positions fit in 34 layouts. Full runs have been tested in 6 kitchens so far. If a robot skill fails in a new kitchen (say, a counter out of reach), the run shows it as a failed step; nothing is faked.
+Every layout fits at least one position, and 32 fit all four. Full runs have been tested in 6 kitchens so far. If a robot skill fails in a new kitchen (say, a counter out of reach), the run shows it as a failed step; nothing is faked.
 
 ### Add objects and people
 
