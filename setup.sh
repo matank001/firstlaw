@@ -44,7 +44,7 @@ if [[ ! -f robocasa/macros_private.py ]]; then
 fi
 if [[ ! -d robocasa/models/assets/objects/lightwheel || ! -d robocasa/models/assets/fixtures ]]; then
   say "downloading kitchen assets (~3 GB: textures, fixtures, objects)"
-  yes y | ../../.venv/bin/python -m robocasa.scripts.download_kitchen_assets --type tex tex_generative fixtures_lw objs_lw
+  (yes y || true) | ../../.venv/bin/python -m robocasa.scripts.download_kitchen_assets --type tex tex_generative fixtures_lw objs_lw
 fi
 cd ../..
 

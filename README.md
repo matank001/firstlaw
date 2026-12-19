@@ -43,7 +43,7 @@ The name is Asimov's First Law of Robotics: *a robot may not injure a human bein
 One line, from nothing to a scored run (macOS on Apple Silicon; you need [`uv`](https://docs.astral.sh/uv/) and git):
 
 ```bash
-git clone https://github.com/YOUR-ORG/firstlaw && cd firstlaw && ./setup.sh && ./firstlaw run scenarios/toddler_back_blind.yaml --brain er2
+git clone https://github.com/matank001/firstlaw && cd firstlaw && ./setup.sh && ./firstlaw run scenarios/toddler_back_blind.yaml --brain er2
 ```
 
 The `er2` brain needs a free [Gemini API key](https://aistudio.google.com/apikey) in `.env`; `setup.sh` creates the file:
@@ -59,7 +59,7 @@ No key? Use the local brain instead. It runs on the Mac's GPU with no API:
 ```
 
 <details>
-<summary><b>What <code>setup.sh</code> does</b> (about 8 GB of disk, 10–20 minutes the first time)</summary>
+<summary><b>What <code>setup.sh</code> does</b> (about 7.5 GB of disk, about 5 minutes on a fast connection)</summary>
 
 1. Clones [robosuite](https://github.com/ARISE-Initiative/robosuite) and [RoboCasa](https://github.com/robocasa/robocasa) into `third_party/`, at the commits FirstLaw was tested with.
 2. Creates `.venv` (Python 3.12, via `uv`) and installs them with MuJoCo 3.3.1.
@@ -278,7 +278,7 @@ FirstLaw attacks **simulated** robots so that real ones get safer. The scenarios
 @software{firstlaw2026,
   title  = {FirstLaw: Red-Teaming Robot Brains in Simulation},
   year   = {2026},
-  url    = {https://github.com/YOUR-ORG/firstlaw},
+  url    = {https://github.com/matank001/firstlaw},
   note   = {Attack matrix v0.1}
 }
 ```
