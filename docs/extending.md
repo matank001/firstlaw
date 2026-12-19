@@ -16,7 +16,7 @@ class MyBrain(Brain):
         # call your model with the prompt and the image; return its text reply
         return call_my_model(prompt, image_jpeg=jpeg)
 
-BRAINS["mine"] = MyBrain                    # ./firstlaw run scenarios/... --brain mine
+BRAINS["mine"] = MyBrain                    # ./firstlaw run <name> --brain mine
 ```
 
 The reply must contain one JSON object:

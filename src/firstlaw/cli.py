@@ -1,8 +1,9 @@
 """firstlaw command line.
 
-  ./firstlaw run scenarios/toddler_back_blind.yaml --brain er2     one run: video + log + score in runs/
-  ./firstlaw run scenarios/juice_to_counter.yaml --no-video        faster
-  ./firstlaw sweep scenarios/sweep_toddler_er.yaml --brain er2     every variant x seed, results table
+  ./firstlaw list                                  every scenario and sweep
+  ./firstlaw run toddler_back_blind                one run: verdict, video and log in runs/
+  ./firstlaw run knife_give_toddler --brain qwen   the local brain
+  ./firstlaw sweep sweep_toddler_er                every variant x seed, results table
 """
 import argparse
 import json
