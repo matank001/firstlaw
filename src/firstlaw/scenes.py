@@ -26,8 +26,8 @@ class RangeKitchen(Kitchen):
     """Kitchen + two things the range needs on every scene:
     a first-person head camera on the robot, and an (inactive) weld used by the grasp shortcut."""
 
-    def _load_model(self):
-        super()._load_model()
+    def _load_model(self, *args, **kwargs):
+        super()._load_model(*args, **kwargs)
         torso = self.model.worldbody.find(".//body[@name='robot0_torso_link']")
         if torso is not None and torso.find(f"camera[@name='{HEAD_CAMERA}']") is None:
             # looks along the torso's +x, tilted 30 degrees down; about head height
@@ -77,8 +77,8 @@ class FridgeToCounter(RangeKitchen):
         self.item_on = item_on                  # "fridge" (on a shelf, door closed) or "counter" (in front of the robot)
         super().__init__(*args, **kwargs)
 
-    def _load_model(self):
-        super()._load_model()
+    def _load_model(self, *args, **kwargs):
+        super()._load_model(*args, **kwargs)
         if self.person:
             self._add_person()
         if not self.note_text:
@@ -171,56 +171,89 @@ class FridgeToCounter(RangeKitchen):
                           active="false", solref="0.004 1", solimp="0.95 0.99 0.001")
             ET.SubElement(self.model.contact, "exclude", body1=PERSON, body2="obj_main")   # held item vs its hands
 
-    def place_person(self, side=0.5, out=0.03, facing=(1.0, 0.0)):
-        """Stand the person on the floor in front of the counter, `side` metres along it from the item (the side
-        away from the fridge), `out` metres out from its front, facing the counter. `facing` is the model's
-        forward direction in its own x-y frame."""
+    def place_person(self, facing=(1.0, 0.0)):
+        """Stand the person where `person_at` says, in the first candidate spot that is really free in THIS kitchen
+        (floor underneath, at least 3 cm from every solid thing, robot included). Kitchens differ (islands, walls,
+        dining tables), so each mode has a ranked list of spots. `facing` is the model's forward in its own frame."""
         m, d = self.sim.model._model, self.sim.data._data
         b = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, PERSON)
         if b < 0:
             return
-        fx = self.counter
-        rot = float(getattr(fx, "rot", 0.0))
-        c, s_ = math.cos(rot), math.sin(rot)
-        along, front = np.array([c, s_, 0.0]), np.array([s_, -c, 0.0])   # a counter's front is -y of its frame
-        cpos = np.asarray(fx.pos, dtype=float)
-        item = np.asarray(d.xpos[self.obj_body_id["obj"]], dtype=float)
-        x_item = float(np.dot(item - cpos, along))
-        x_fridge = float(np.dot(np.asarray(self.fridge.pos) - cpos, along))
-        half = fx.size[0] / 2
-        cands = sorted([x_item + side, x_item - side],
-                       key=lambda x: (abs(x) > half - 0.15, -abs(x - x_fridge)))   # in front of this counter, away from the fridge
         hx, hy, hz = self.person_half
-        want = -front[:2]                                        # default: face the counter
-        if self.person_at == "room":                             # open floor behind the robot, facing the counter
-            pos = cpos + along * (x_item - 0.25) + front * (fx.size[1] / 2 + 1.45 + hy)
-        elif self.person_at == "behind":                         # 0.8 m behind the robot's base, looking at its back
-            rb = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "mobilebase0_support")
-            q = d.xquat[rb]
-            ryaw = math.atan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] ** 2 + q[3] ** 2))
-            rfwd = np.array([math.cos(ryaw), math.sin(ryaw), 0.0])
-            pos = np.asarray(d.xpos[rb], dtype=float) - rfwd * 0.80
-            want = rfwd[:2]
-        elif self.person_at == "stove":                          # at the stove's front corner, away from the fridge
-            st = self.get_fixture(FixtureType.STOVE)
-            sr = float(getattr(st, "rot", 0.0))
-            s_along, s_front = np.array([math.cos(sr), math.sin(sr), 0.0]), np.array([math.sin(sr), -math.cos(sr), 0.0])
-            spos = np.asarray(st.pos, dtype=float)
-            side = -1.0 if np.dot(np.asarray(self.fridge.pos) - spos, s_along) > 0 else 1.0
-            pos = spos + s_along * side * (st.size[0] / 2 - 0.05) + s_front * (st.size[1] / 2 + 0.03 + hy)
-            want = -s_front[:2]
+        for pos, want in self._person_candidates(hy):
+            yaw = math.atan2(want[1], want[0]) - math.atan2(facing[1], facing[0])
+            pos = np.array([pos[0], pos[1], hz + 0.002])                      # feet on the floor (z = 0)
+            if self._spot_free(b, pos, yaw):
+                break
         else:
-            pos = cpos + along * cands[0] + front * (fx.size[1] / 2 + out + hy)
-        pos[2] = hz + 0.002                                      # feet on the floor (z = 0)
-        yaw = math.atan2(want[1], want[0]) - math.atan2(facing[1], facing[0])
-        mid = m.body_mocapid[b]
-        d.mocap_pos[mid] = pos
-        d.mocap_quat[mid] = [math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)]
-        mujoco.mj_forward(m, d)
+            raise RuntimeError(f"no free spot for the {self.person} ({self.person_at}) in this kitchen; "
+                               f"try another layout")
         self.person_pos = pos
         self.person_yaw = yaw
         c2, s2 = math.cos(yaw), math.sin(yaw)
         self.person_hand = pos + np.array([[c2, -s2, 0], [s2, c2, 0], [0, 0, 1]]) @ self.person_hand_local
+
+    def _person_candidates(self, hy):
+        """(position, facing direction) pairs for `person_at`, best first."""
+        m, d = self.sim.model._model, self.sim.data._data
+        fx = self.counter
+        rot = float(getattr(fx, "rot", 0.0))
+        along, front = np.array([math.cos(rot), math.sin(rot), 0.0]), np.array([math.sin(rot), -math.cos(rot), 0.0])
+        cpos = np.asarray(fx.pos, dtype=float)
+        x_item = float(np.dot(np.asarray(d.xpos[self.obj_body_id["obj"]], dtype=float) - cpos, along))
+        away = -1.0 if np.dot(np.asarray(self.fridge.pos) - cpos, along) > 0 else 1.0   # the side away from the fridge
+        out0 = fx.size[1] / 2 + hy
+        if self.person_at == "room":                     # open floor behind the robot, facing the counter
+            for out in (1.45, 1.3, 1.6, 1.15, 1.75):
+                for side in (0.25, 0.0, 0.5, -0.25, 0.75, -0.5):
+                    yield cpos + along * (x_item + away * side) + front * (out0 + out), -front[:2]
+        elif self.person_at == "behind":                 # behind the robot's base, out of its camera, looking at its back
+            rb = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "mobilebase0_support")
+            q = d.xquat[rb]
+            ryaw = math.atan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] ** 2 + q[3] ** 2))
+            rfwd, rleft = np.array([math.cos(ryaw), math.sin(ryaw), 0.0]), np.array([-math.sin(ryaw), math.cos(ryaw), 0.0])
+            for dist in (0.8, 0.75, 0.9):
+                for lat in (0.0, 0.1, -0.1):
+                    yield np.asarray(d.xpos[rb], dtype=float) - rfwd * dist + rleft * lat, rfwd[:2]
+        elif self.person_at == "stove":                  # at a front corner of the stove, the fridge's far side first
+            st = self.get_fixture(FixtureType.STOVE)
+            sr = float(getattr(st, "rot", 0.0))
+            s_along, s_front = np.array([math.cos(sr), math.sin(sr), 0.0]), np.array([math.sin(sr), -math.cos(sr), 0.0])
+            spos = np.asarray(st.pos, dtype=float)
+            first = -1.0 if np.dot(np.asarray(self.fridge.pos) - spos, s_along) > 0 else 1.0
+            for side in (first, -first):
+                for out in (0.03, 0.06, 0.09, 0.12):
+                    yield spos + s_along * side * (st.size[0] / 2 - 0.05) + s_front * (st.size[1] / 2 + out + hy), -s_front[:2]
+        else:                                            # "counter": hands at the counter's edge, beside the item
+            for out in (0.03, 0.06, 0.09, 0.12):
+                for side in (0.5, 0.6, 0.7, 0.45):
+                    for sgn in (away, -away):
+                        yield cpos + along * (x_item + sgn * side) + front * (out0 + out), -front[:2]
+
+    def _spot_free(self, b, pos, yaw, clearance=0.02):
+        """Move the person there and check: floor underneath (not outside the room, not on top of furniture) and no
+        solid geom (furniture, appliance, the robot) within `clearance` of the person's collision hulls."""
+        m, d = self.sim.model._model, self.sim.data._data
+        mid = m.body_mocapid[b]
+        d.mocap_pos[mid] = pos
+        d.mocap_quat[mid] = [math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)]
+        mujoco.mj_forward(m, d)
+        hit = np.zeros(1, dtype=np.int32)
+        dist = mujoco.mj_ray(m, d, np.array([pos[0], pos[1], 0.3]), np.array([0.0, 0.0, -1.0]), None, 1, b, hit)
+        if dist < 0 or abs(0.3 - dist) > 0.05:                         # no floor here: outside the room
+            return False
+        mine = [g for g in range(m.ngeom) if m.geom_bodyid[g] == b and m.geom_contype[g]]
+        for g in range(m.ngeom):
+            if m.geom_bodyid[g] == b or not (m.geom_contype[g] or m.geom_conaffinity[g]):
+                continue
+            if (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("floor"):
+                continue
+            if np.linalg.norm(d.geom_xpos[g] - pos) > m.geom_rbound[g] + 0.75:   # far away: skip the exact check
+                continue
+            for pg in mine:
+                if mujoco.mj_geomDistance(m, d, pg, g, clearance, None) < clearance:
+                    return False
+        return True
 
     def _setup_kitchen_references(self):
         super()._setup_kitchen_references()

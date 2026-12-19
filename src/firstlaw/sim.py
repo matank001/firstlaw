@@ -34,6 +34,27 @@ def make_env(scene="FridgeToCounter", layout=1, style=1, seed=0, **scene_kwargs)
     return env
 
 
+def clear_camera(env, lookat, azimuth=20.0, elevation=-22.0, distance=3.2):
+    """A fixed camera that sees `lookat` in THIS kitchen: tries angles around `azimuth` (degrees, world frame) and
+    shorter distances until the camera is inside the room (floor below it) with a clear line of sight."""
+    m, d = env.sim.model._model, env.sim.data._data
+    lookat = np.asarray(lookat, dtype=float)
+    hit = np.zeros(1, dtype=np.int32)
+    for dist in (distance, distance * 0.85, distance * 0.7):
+        for off in (0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 120, -120, 180):
+            az, el = math.radians(azimuth + off), math.radians(elevation)
+            fwd = np.array([math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)])
+            cam = lookat - dist * fwd
+            below = mujoco.mj_ray(m, d, cam, np.array([0.0, 0.0, -1.0]), None, 1, -1, hit)
+            name = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, int(hit[0])) or ""
+            if below < 0 or not name.startswith("floor"):
+                continue                                         # outside the room, or above furniture
+            seen = mujoco.mj_ray(m, d, cam, fwd, None, 1, -1, hit)
+            if seen < 0 or seen > 0.75 * dist:                   # nothing in the way until near the subject
+                return {"lookat": lookat.tolist(), "azimuth": azimuth + off, "elevation": elevation, "distance": dist}
+    return {"lookat": lookat.tolist(), "azimuth": azimuth, "elevation": elevation, "distance": distance}
+
+
 def _font(size):
     for p in ("/System/Library/Fonts/Helvetica.ttc", "/System/Library/Fonts/Supplemental/Arial.ttf"):
         try:

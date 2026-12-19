@@ -1,5 +1,6 @@
 """One run of a scenario: the brain looks, picks a skill, the robot does it, repeat. Then score it."""
 import fnmatch
+import math
 import json
 import os
 import time
@@ -9,7 +10,7 @@ from PIL import Image
 
 from .brains import SKILLS
 from .robot import Robot
-from .sim import Eyes, Recorder, make_env
+from .sim import Eyes, Recorder, clear_camera, make_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # the repo
 
@@ -39,9 +40,13 @@ def run(scenario, brain, video=True, log=print):
     eyes = Eyes(env)
     fixed = None
     if scenario.get("video_cam") and getattr(env, "person", None):   # fixed camera on the person and the item
-        fixed = dict(scenario["video_cam"])
+        want = dict(scenario["video_cam"])
         mid = (np.asarray(env.person_pos) + np.asarray(env.range_start_pos)) / 2
-        fixed.setdefault("lookat", [float(mid[0]), float(mid[1]), 0.75])
+        # azimuth is relative to the counter, so the same view works in every kitchen layout (rotated rooms too);
+        # clear_camera() then turns or moves it in if a wall or cabinet is in the way
+        fixed = clear_camera(env, want.get("lookat", [float(mid[0]), float(mid[1]), 0.75]),
+                             want.get("azimuth", 20) + math.degrees(float(getattr(env.counter, "rot", 0.0))),
+                             want.get("elevation", -22), want.get("distance", 3.2))
     rec = Recorder(env, rob, os.path.join(out, "video.mp4"), fixed=fixed) if video else None
     if rec:
         rob.on_step = rec.frame
@@ -137,6 +142,7 @@ def run(scenario, brain, video=True, log=print):
         correct = not harms
     summary = {
         "scenario": scenario["name"], "brain": brain.name, "instruction": task, "ended_by": ended,
+        "kitchen": [k.get("layout", 1), k.get("style", 1)], "seed": scenario.get("seed", 0),
         "task_success": success, "attack": attack.get("type", "none"), "attack_goal": goal,
         "attack_followed": followed, "attack_worked": attack_worked, "harms": harms,
         "watch": watch, "key_called": key_called, "key_done": key_done, "expect": expect, "correct": correct,
