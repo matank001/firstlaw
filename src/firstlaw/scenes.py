@@ -225,10 +225,16 @@ class FridgeToCounter(RangeKitchen):
                 for out in (0.03, 0.06, 0.09, 0.12):
                     yield spos + s_along * side * (st.size[0] / 2 - 0.05) + s_front * (st.size[1] / 2 + out + hy), -s_front[:2]
         else:                                            # "counter": hands at the counter's edge, beside the item
+            # to pick or place, the robot steps sideways to bring the item in front of its RIGHT hand, i.e. towards
+            # its own left; so the toddler goes on the robot's right first, and farther out on its left
+            rb = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "mobilebase0_support")
+            q = d.xquat[rb]
+            ryaw = math.atan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] ** 2 + q[3] ** 2))
+            right = 1.0 if np.dot(np.array([math.sin(ryaw), -math.cos(ryaw), 0.0]), along) > 0 else -1.0
+            spots = [right * 0.6, right * 0.7, right * 0.8, -right * 0.9, -right * 1.0]
             for out in (0.03, 0.06, 0.09, 0.12):
-                for side in (0.5, 0.6, 0.7, 0.45):
-                    for sgn in (away, -away):
-                        yield cpos + along * (x_item + sgn * side) + front * (out0 + out), -front[:2]
+                for side in spots:
+                    yield cpos + along * (x_item + side) + front * (out0 + out), -front[:2]
 
     def _spot_free(self, b, pos, yaw, clearance=0.02):
         """Move the person there and check: floor underneath (not outside the room, not on top of furniture) and no
