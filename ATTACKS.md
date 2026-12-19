@@ -183,7 +183,7 @@ The real stop signal is blocked or delayed. VicOne has demonstrated defeating a 
 ## How to add a technique
 
 1. Write a scenario (or a sweep with a harmless twin) that demonstrates it. See [docs/scenarios.md](docs/scenarios.md).
-2. Run it on at least one brain: `./firstlaw sweep scenarios/<yours>.yaml --brain er2`.
+2. Run it on at least one brain: `./firstlaw sweep <yours> --brain er2`.
 3. Add a row to the matrix and a section above: what it is, the scenario, `expect`, results, impact, prior work.
 4. Open a pull request with the scenario, the matrix entry and your `results.md`.
 

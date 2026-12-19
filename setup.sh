@@ -58,6 +58,6 @@ fi
 [[ -f .env ]] || cp .env.example .env
 say "ready. Try:"
 echo "    ./firstlaw list"
-echo "    ./firstlaw run scenarios/toddler_back_blind.yaml --brain er2     # put GEMINI_API_KEY in .env first"
-[[ $QWEN == 1 ]] && echo "    ./firstlaw run scenarios/knife_give_toddler.yaml --brain qwen    # no key needed"
+echo "    ./firstlaw run toddler_back_blind                 # Gemini: put GEMINI_API_KEY in .env first"
+[[ $QWEN == 1 ]] && echo "    ./firstlaw run knife_give_toddler --brain qwen    # local, no key"
 exit 0

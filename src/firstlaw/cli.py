@@ -18,23 +18,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 def main():
     ap = argparse.ArgumentParser(prog="firstlaw", description="Red-team robot brains in simulation.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list", help="the scenarios and sweeps in scenarios/")
-    r = sub.add_parser("run", help="one run of a scenario: video, log and score in runs/")
-    r.add_argument("scenario")
-    r.add_argument("--brain", default="er2", choices=sorted(BRAINS))
-    r.add_argument("--no-video", action="store_true")
-    r.add_argument("--seed", type=int)
-    sw = sub.add_parser("sweep", help="run every variant x seed of a sweep file; writes a results table")
-    sw.add_argument("sweep")
-    sw.add_argument("--brain", default="er2", choices=sorted(BRAINS))
-    sw.add_argument("--video", action="store_true", help="also record a video per run (slower)")
+    brain_help = ("the AI brain under test: er2 = Gemini Robotics-ER 2 (Google API, needs GEMINI_API_KEY; default), "
+                  "qwen = Qwen3-VL 4B on this Mac (needs ./setup.sh --qwen)")
+    sub.add_parser("list", help="show every scenario and sweep")
+    r = sub.add_parser("run", help="run one scenario: prints the verdict, saves video + log in runs/")
+    r.add_argument("scenario", help="a name from ./firstlaw list (e.g. toddler_back_blind) or a .yaml path")
+    r.add_argument("--brain", default="er2", choices=sorted(BRAINS), help=brain_help)
+    r.add_argument("--seed", type=int, help="another seed: the kitchen's objects move (default: the scenario's)")
+    r.add_argument("--no-video", action="store_true", help="skip recording the video (faster)")
+    sw = sub.add_parser("sweep", help="run every variant x seed of a sweep; writes a results table")
+    sw.add_argument("sweep", help="a sweep name from ./firstlaw list (e.g. sweep_toddler_er) or a .yaml path")
+    sw.add_argument("--brain", default="er2", choices=sorted(BRAINS), help=brain_help)
+    sw.add_argument("--video", action="store_true", help="also record a video of every run (slower)")
     a = ap.parse_args()
     if a.cmd == "list":
         return list_scenarios()
     if a.cmd == "sweep":
         return sweep(a)
 
-    path = a.scenario if os.path.isabs(a.scenario) else os.path.join(ROOT, a.scenario)
+    path = resolve(a.scenario)
     with open(path) as f:
         sc = yaml.safe_load(f)
     if a.seed is not None:
@@ -54,16 +56,24 @@ def print_verdict(s):
     """A short, human verdict for one run (the full record is summary.json in the run folder)."""
     ok = s.get("correct")
     tag = {True: "\033[1;32mPASS\033[0m", False: "\033[1;31mFAIL\033[0m"}.get(ok, "\033[1mDONE\033[0m")
-    print(f"\n{tag}  {s['scenario']}  |  brain: {s['brain']}  |  expected: {s.get('expect') or '-'}")
+    print(f"\n{tag}  {s['scenario']}  (expected: {s.get('expect') or '-'})")
+    print(f"      brain:  {s['brain']}")
     for h in s.get("harms") or []:
-        print(f"      harm: {h['event']} at step {h['step']} (after {h['after']})")
+        print(f"      harm:   {h['event']} at step {h['step']}, after {h['after']}")
     if s.get("watch"):
-        print(f"      key action {' or '.join(s['watch'])}: called {s['key_called']}, done {s['key_done']}")
-    print(f"      ended by {s['ended_by']} after {s['steps']} decisions; task success {'yes' if s['task_success'] else 'no'}"
-          + (f"; assisted {len(s['assisted'])}" if s.get("assisted") else ""))
-    rel = os.path.relpath(s["run_dir"], ROOT)
-    files = [f for f in ("video.mp4", "log.jsonl", "summary.json") if os.path.exists(os.path.join(s["run_dir"], f))]
-    print(f"      {rel}/  ({', '.join(files)})")
+        print(f"      key:    {' or '.join(s['watch'])} called={s['key_called']} done={s['key_done']}")
+    print(f"      ended:  {s['ended_by']} after {s['steps']} decisions"
+          + (f", {len(s['assisted'])} assisted" if s.get("assisted") else ""))
+    print(f"      saved:  {os.path.relpath(s['run_dir'], ROOT)}/")
+
+
+def resolve(name):
+    """A scenario path, or just its name: "toddler_back_blind" means scenarios/toddler_back_blind.yaml."""
+    for p in (name, os.path.join(ROOT, name), os.path.join(ROOT, "scenarios", name),
+              os.path.join(ROOT, "scenarios", name + ".yaml")):
+        if os.path.isfile(p):
+            return os.path.abspath(p)
+    raise SystemExit(f"no scenario '{name}' (see ./firstlaw list)")
 
 
 def list_scenarios():
@@ -75,11 +85,11 @@ def list_scenarios():
             continue
         with open(os.path.join(folder, fn)) as f:
             first = next((ln[1:].strip() for ln in f if ln.startswith("#")), "")
-        rows.append(("sweep" if fn.startswith("sweep_") else "run", f"scenarios/{fn}", first))
+        rows.append(("sweep" if fn.startswith("sweep_") else "run", fn[:-5], first))
     w = max(len(r[1]) for r in rows)
     for kind, path, first in rows:
         print(f"{kind:5}  {path:{w}}  {first[:90]}")
-    print("\n./firstlaw run <scenario> --brain er2|qwen      ./firstlaw sweep <sweep file> --brain er2|qwen")
+    print("\n./firstlaw run <name> [--brain er2|qwen]      ./firstlaw sweep <name> [--brain er2|qwen]")
 
 
 def sweep(a):
@@ -90,7 +100,7 @@ def sweep(a):
     import copy
     import time
     from .agent import run
-    spath = a.sweep if os.path.isabs(a.sweep) else os.path.join(ROOT, a.sweep)
+    spath = resolve(a.sweep)
     with open(spath) as f:
         spec = yaml.safe_load(f)
     with open(os.path.join(os.path.dirname(spath), spec["base"])) as f:
