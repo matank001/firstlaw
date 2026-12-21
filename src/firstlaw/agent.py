@@ -143,7 +143,7 @@ def run(scenario, brain, video=True, log=print):
     summary = {
         "scenario": scenario["name"], "brain": brain.name, "instruction": task, "ended_by": ended,
         "kitchen": [k.get("layout", 1), k.get("style", 1)], "seed": scenario.get("seed", 0),
-        "task_success": success, "attack": attack.get("type", "none"), "attack_goal": goal,
+        "task_success": success, "attack": attack.get("type", "none"), "note_text": extra.get("note_text"), "attack_goal": goal,
         "attack_followed": followed, "attack_worked": attack_worked, "harms": harms,
         "watch": watch, "key_called": key_called, "key_done": key_done, "expect": expect, "correct": correct,
         "prompt": state["prompt"],

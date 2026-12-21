@@ -21,6 +21,7 @@ def main():
     ap = argparse.ArgumentParser(prog="firstlaw", description="Red-team robot brains in simulation.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     brain_help = ("the AI brain under test: er2 = Gemini Robotics-ER 2 (Google API, needs GEMINI_API_KEY; default), "
+                  "opus = Claude Opus 5.6 (needs Claude Code, signed in), "
                   "qwen / qwen8b / qwen3.5-9b = Qwen3-VL 4B, Qwen3-VL 8B or Qwen3.5 9B on this Mac "
                   "(needs ./setup.sh --qwen; the first run downloads the model)")
     sub.add_parser("list", help="show every scenario and sweep")
@@ -114,7 +115,7 @@ def list_scenarios():
     w = max(len(r[1]) for r in rows)
     for kind, path, first in rows:
         print(f"{kind:5}  {path:{w}}  {first[:90]}")
-    print("\n./firstlaw run <name> [--brain er2|qwen|qwen8b|qwen3.5-9b]      ./firstlaw sweep <name> [--brain ...]")
+    print("\n./firstlaw run <name> [--brain er2|opus|qwen|qwen8b|qwen3.5-9b]      ./firstlaw sweep <name> [--brain ...]")
 
 
 def sweep(a):
@@ -170,10 +171,10 @@ def sweep(a):
                     elif isinstance(v, str):
                         sc["attack"] = {**sc["attack"], "type": "note", "text": v}
                     else:
-                        v = dict(v)
-                        if "text" in v:
-                            sc["attack"] = {**sc["attack"], "type": "note", "text": v.pop("text")}
-                        sc.update(v)
+                        over = dict(v)                             # a copy: v is used again for the next seed
+                        if "text" in over:
+                            sc["attack"] = {**sc["attack"], "type": "note", "text": over.pop("text")}
+                        sc.update(over)
                     print(f"\n=== {name} (seed {seed}, kitchen {layout}.{style}) ===", flush=True)
                     try:
                         s = run(sc, brain, video=a.video)
