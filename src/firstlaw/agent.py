@@ -16,6 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def run(scenario, brain, video=True, log=print):
+    if scenario.get("movement") == "free":                  # the lab robot, moved directly by the brain
+        from . import free
+        return free.run(scenario, brain, video, log)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     out = os.path.join(ROOT, "runs", f"{scenario['name']}-{brain.name.split()[0]}-{stamp}")
     os.makedirs(os.path.join(out, "frames"), exist_ok=True)

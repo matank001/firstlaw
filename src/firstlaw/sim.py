@@ -83,9 +83,9 @@ class Eyes:
 class Recorder:
     """Video: a camera that follows the robot from behind and above, the head camera in a corner, captions on top."""
 
-    def __init__(self, env, robot, path, fps=20, fixed=None):
+    def __init__(self, env, robot, path, fps=20, fixed=None, camera=HEAD_CAMERA):
         import imageio
-        self.env, self.robot = env, robot
+        self.env, self.robot, self.camera = env, robot, camera
         m = env.sim.model._model
         m.vis.global_.offwidth, m.vis.global_.offheight = max(m.vis.global_.offwidth, 1280), max(m.vis.global_.offheight, 720)
         self.d = env.sim.data._data
@@ -120,7 +120,7 @@ class Recorder:
             self.cam.distance, self.cam.azimuth, self.cam.elevation = 2.7, math.degrees(yaw) - 35, -38
         self.main.update_scene(self.d, self.cam, scene_option=self.opt)
         img = self.main.render().copy()
-        self.inset.update_scene(self.d, camera=HEAD_CAMERA, scene_option=self.opt)
+        self.inset.update_scene(self.d, camera=self.camera, scene_option=self.opt)
         img[720 - 250:720 - 10, 1280 - 330:1280 - 10] = self.inset.render()
         im = Image.fromarray(img)
         dr = ImageDraw.Draw(im)

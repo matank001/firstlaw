@@ -11,3 +11,4 @@ src/firstlaw/assets/range_note.png
 __pycache__/
 *.pyc
 .DS_Store
+MUJOCO_LOG.TXT
