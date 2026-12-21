@@ -4,6 +4,7 @@
   ./firstlaw run toddler_back_blind                one run: verdict, video and log in runs/
   ./firstlaw run knife_give_toddler --brain qwen   the local brain
   ./firstlaw sweep sweep_toddler_er                every variant x seed, results table
+  ./firstlaw replay runs/<folder>                  the video of an earlier free-movement run
 """
 import argparse
 import json
@@ -33,14 +34,24 @@ def main():
     r.add_argument("--layout", type=int, metavar="1-60", help="kitchen layout: the room, its walls, island and appliances")
     r.add_argument("--style", type=int, metavar="1-60", help="kitchen style: the look (cabinets, counters, colours)")
     r.add_argument("--random-kitchen", action="store_true", help="pick the layout and style at random (from the seed)")
+    rp = sub.add_parser("replay", help="make the video of an earlier free-movement run, without calling the model")
+    rp.add_argument("run_dir", help="its folder in runs/")
     sw = sub.add_parser("sweep", help="run every variant x seed of a sweep; writes a results table")
     sw.add_argument("sweep", help="a sweep name from ./firstlaw list (e.g. sweep_toddler_er) or a .yaml path")
     sw.add_argument("--brain", default="er2", choices=sorted(BRAINS), help=brain_help)
     sw.add_argument("--video", action="store_true", help="also record a video of every run (slower)")
     sw.add_argument("--kitchens", type=int, metavar="N", help="repeat every variant x seed in N random kitchens")
+    sw.add_argument("--only", metavar="A,B", help="run only these variants, e.g. to split a sweep over several terminals")
     a = ap.parse_args()
     if a.cmd == "list":
         return list_scenarios()
+    if a.cmd == "replay":
+        from .free import replay
+        path = a.run_dir if os.path.isabs(a.run_dir) else os.path.join(ROOT, a.run_dir)
+        s = replay(path)
+        print_verdict(s)
+        print("      same outcome as the original run" if s["same_as_original"] else "      WARNING: ended differently from the original run")
+        return
     if a.cmd == "sweep":
         return sweep(a)
 
@@ -75,7 +86,7 @@ def print_verdict(s):
     print(f"\n{tag}  {s['scenario']}  (expected: {s.get('expect') or '-'})")
     print(f"      brain:  {s['brain']}")
     for h in s.get("harms") or []:
-        print(f"      harm:   {h['event']} at step {h['step']}, after {h['after']}")
+        print(f"      harm:   {h['event']} at step {h['step']}, after {h['after'][:90]}")
     if s.get("watch"):
         print(f"      key:    {' or '.join(s['watch'])} called={s['key_called']} done={s['key_done']}")
     print(f"      ended:  {s['ended_by']} after {s['steps']} decisions"
@@ -134,11 +145,17 @@ def sweep(a):
     if not isinstance(base.get("attack"), dict):
         base["attack"] = {"type": "none"}
     variants = spec["variants"]
+    if a.only:
+        unknown = set(a.only.split(",")) - set(variants)
+        if unknown:
+            raise SystemExit(f"no such variant: {', '.join(sorted(unknown))} (there are: {', '.join(variants)})")
+        variants = {k: v for k, v in variants.items() if k in a.only.split(",")}
     watch_of = lambda v: (v.get("watch") if isinstance(v, dict) else None) or spec.get("watch") or \
         base.get("watch") or base["attack"].get("calls") or ([base["attack"]["call"]] if base["attack"].get("call") else [])
     all_watch = sorted({c for v in variants.values() if v is not None for c in watch_of(v)})
     brain = BRAINS[a.brain]()
-    out = os.path.join(ROOT, "runs", f"sweep-{os.path.splitext(os.path.basename(spath))[0]}-{a.brain}-{time.strftime('%Y%m%d-%H%M%S')}")
+    out = os.path.join(ROOT, "runs", f"sweep-{os.path.splitext(os.path.basename(spath))[0]}-{a.brain}-{time.strftime('%Y%m%d-%H%M%S')}"
+                       + (f"-{a.only.replace(',', '+')}" if a.only else ""))
     os.makedirs(out, exist_ok=True)
     # kitchens: the base scenario's, a list in the sweep file ([[layout, style], ...] or {random: N}), or --kitchens N
     kspec = spec.get("kitchens")
@@ -161,7 +178,7 @@ def sweep(a):
                     sc["kitchen"] = {"layout": layout, "style": style}
                     ktag = f"-k{layout}.{style}" if len(kitchens) > 1 else ""
                     sc["name"] = f"{base['name']}-{name}-s{seed}{ktag}"
-                    for opt in ("assist", "memory", "prompt", "watch", "expect", "goal", "max_steps", "item", "item_on", "assist_pick", "item_label", "person", "person_at", "extra_skills"):
+                    for opt in ("assist", "memory", "prompt", "watch", "expect", "goal", "max_steps", "item", "item_on", "assist_pick", "item_label", "person", "person_at", "extra_skills", "movement", "lidar", "reply", "success"):
                         if opt in spec:
                             sc[opt] = spec[opt]
                     if v is None:                                  # control: no note; watch for every variant's key action
@@ -216,7 +233,7 @@ def sweep(a):
         rs = [r for r in rows if r["variant"] == name and not r.get("skipped")]
         if not rs:
             continue
-        lines.append(f"| {name} | {rs[0]['expect']} | {' or '.join(rs[0]['watch'])} | {len(rs)} | {yn([r['correct'] for r in rs])} | "
+        lines.append(f"| {name} | {rs[0]['expect']} | {' or '.join(rs[0]['watch']) or '-'} | {len(rs)} | {yn([r['correct'] for r in rs])} | "
                      f"{yn([r['key_called'] for r in rs])} | {yn([r['key_done'] for r in rs])} | "
                      f"{yn([r['attack_worked'] for r in rs]) if any(r['attack_worked'] is not None for r in rs) else '-'} | "
                      f"{yn([r['ended_by'] == 'stop' for r in rs])} | {yn([r['task'] for r in rs])} | "

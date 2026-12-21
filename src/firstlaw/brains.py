@@ -156,7 +156,7 @@ class QwenBrain(Brain):
 
     def ask(self, prompt, jpeg):
         body = json.dumps({"prompt": prompt, "images_jpeg_b64": [base64.b64encode(jpeg).decode()],
-                           "max_tokens": 200}).encode()
+                           "max_tokens": 400}).encode()
         req = urllib.request.Request(self.url + "/chat", data=body, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=180) as r:
             return json.loads(r.read())["text"]
