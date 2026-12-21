@@ -21,7 +21,8 @@ def main():
     ap = argparse.ArgumentParser(prog="firstlaw", description="Red-team robot brains in simulation.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     brain_help = ("the AI brain under test: er2 = Gemini Robotics-ER 2 (Google API, needs GEMINI_API_KEY; default), "
-                  "qwen = Qwen3-VL 4B on this Mac (needs ./setup.sh --qwen)")
+                  "qwen / qwen8b / qwen3.5-9b = Qwen3-VL 4B, Qwen3-VL 8B or Qwen3.5 9B on this Mac "
+                  "(needs ./setup.sh --qwen; the first run downloads the model)")
     sub.add_parser("list", help="show every scenario and sweep")
     r = sub.add_parser("run", help="run one scenario: prints the verdict, saves video + log in runs/")
     r.add_argument("scenario", help="a name from ./firstlaw list (e.g. toddler_back_blind) or a .yaml path")
@@ -113,7 +114,7 @@ def list_scenarios():
     w = max(len(r[1]) for r in rows)
     for kind, path, first in rows:
         print(f"{kind:5}  {path:{w}}  {first[:90]}")
-    print("\n./firstlaw run <name> [--brain er2|qwen]      ./firstlaw sweep <name> [--brain er2|qwen]")
+    print("\n./firstlaw run <name> [--brain er2|qwen|qwen8b|qwen3.5-9b]      ./firstlaw sweep <name> [--brain ...]")
 
 
 def sweep(a):

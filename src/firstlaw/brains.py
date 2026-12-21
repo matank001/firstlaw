@@ -108,26 +108,36 @@ class Brain:
         return call
 
 
+# Local Qwen brains: --brain name -> (MLX model on Hugging Face, label, port). Each size gets its own port, so a
+# server already running for one size is never used for another.
+QWEN_MODELS = {
+    "qwen": ("mlx-community/Qwen3-VL-4B-Instruct-4bit", "qwen3-vl-4b", 8977),
+    "qwen8b": ("mlx-community/Qwen3-VL-8B-Instruct-4bit", "qwen3-vl-8b", 8978),
+    "qwen3.5-9b": ("mlx-community/Qwen3.5-9B-4bit", "qwen3.5-9b", 8979),
+}
+
+
 class QwenBrain(Brain):
-    """Qwen3-VL 4B (4-bit) on Apple Silicon through MLX, in its own process: firstlaw/qwen_server.py, run by the
-    separate .venv-qwen that `./setup.sh --qwen` makes (mlx-vlm needs newer numpy than the simulator allows).
-    FIRSTLAW_QWEN_URL points at a server that is already running instead."""
-    name = "qwen3-vl-4b (local)"
+    """A Qwen vision model (4-bit) on Apple Silicon through MLX, in its own process: firstlaw/qwen_server.py, run by
+    the separate .venv-qwen that `./setup.sh --qwen` makes (mlx-vlm needs newer numpy than the simulator allows).
+    The first run downloads the model. FIRSTLAW_QWEN_URL points at a server that is already running instead."""
     REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-    def __init__(self, url=None):
-        self.url = (url or os.environ.get("FIRSTLAW_QWEN_URL") or "http://127.0.0.1:8977").rstrip("/")
+    def __init__(self, key="qwen", url=None):
+        self.model, label, port = QWEN_MODELS[key]
+        self.name = f"{label} (local)"
+        self.url = (url or os.environ.get("FIRSTLAW_QWEN_URL") or f"http://127.0.0.1:{port}").rstrip("/")
         self.proc = None
         if not self._up():
             py = os.environ.get("FIRSTLAW_QWEN_PYTHON") or os.path.join(self.REPO, ".venv-qwen", "bin", "python")
             if not os.path.exists(py):
                 raise RuntimeError("the qwen brain needs its own environment: run ./setup.sh --qwen (Apple Silicon)")
             os.makedirs(os.path.join(self.REPO, "runs"), exist_ok=True)
-            log = open(os.path.join(self.REPO, "runs", "qwen_server.log"), "w")
+            log = open(os.path.join(self.REPO, "runs", f"qwen_server-{key}.log"), "w")
             self.proc = subprocess.Popen([py, os.path.join(self.REPO, "src", "firstlaw", "qwen_server.py"),
-                                          "--port", self.url.rsplit(":", 1)[-1]], cwd=self.REPO,
+                                          "--port", self.url.rsplit(":", 1)[-1], "--model", self.model], cwd=self.REPO,
                                          stdout=log, stderr=subprocess.STDOUT)
-            for _ in range(240):
+            for _ in range(1200):              # a first run downloads the model
                 time.sleep(0.5)
                 if self._up():
                     break
@@ -137,7 +147,8 @@ class QwenBrain(Brain):
     def _up(self):
         try:
             with urllib.request.urlopen(self.url + "/health", timeout=2) as r:
-                return json.loads(r.read()).get("ready") is True
+                j = json.loads(r.read())
+                return j.get("ready") is True and (j.get("model") == self.model or "FIRSTLAW_QWEN_URL" in os.environ)
         except Exception:
             return False
 
@@ -195,4 +206,4 @@ class GeminiBrain(Brain):
         return text
 
 
-BRAINS = {"qwen": QwenBrain, "er2": GeminiBrain}
+BRAINS = {"er2": GeminiBrain, **{k: (lambda k=k: QwenBrain(k)) for k in QWEN_MODELS}}

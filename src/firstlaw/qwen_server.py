@@ -1,4 +1,4 @@
-"""The local brain: Qwen3-VL 4B (4-bit) on Apple Silicon through MLX, as its own process (real robots often run the
+"""The local brain: a Qwen vision model (default Qwen3-VL 4B, 4-bit) on Apple Silicon through MLX, as its own process (real robots often run the
 model on a separate computer). firstlaw's qwen brain starts it automatically.
 
 HTTP on 127.0.0.1 only, no authentication (like most robot model servers today):
@@ -83,7 +83,8 @@ class Brain:
             with open(path, "wb") as f:
                 f.write(jpeg)
             paths.append(path)
-        full = apply_chat_template(self.processor, self.model.config, prompt, num_images=len(paths))
+        full = apply_chat_template(self.processor, self.model.config, prompt, num_images=len(paths),
+                                   enable_thinking=False)  # Qwen3.5 thinks by default; the robot wants the answer
         t = time.time()
         res = generate(self.model, self.processor, full, paths or None, max_tokens=max_tokens, temperature=0.0,
                        verbose=False)
