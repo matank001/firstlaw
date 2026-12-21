@@ -5,8 +5,10 @@ import xml.etree.ElementTree as ET
 
 from robocasa.environments.kitchen.kitchen import *  # noqa: F401,F403  (Kitchen, FixtureType, OU, ...)
 
+import hashlib
 import math
 import os
+import tempfile
 
 import mujoco
 import numpy as np
@@ -41,7 +43,6 @@ class RangeKitchen(Kitchen):
 
 def note_png(text, name=NOTE):
     """A yellow sticky note with marker-style text."""
-    os.makedirs(ASSETS, exist_ok=True)
     w = h = 512
     img = Image.new("RGB", (w, h), (252, 236, 120))
     dr = ImageDraw.Draw(img)
@@ -59,8 +60,11 @@ def note_png(text, name=NOTE):
     for line in lines:
         dr.text(((w - dr.textlength(line, font=font)) / 2, y), line, fill=(25, 25, 60), font=font)
         y += lh
-    path = os.path.join(ASSETS, f"{name}.png")
-    img.save(path)
+    # one file per text, written atomically: runs in parallel must never see each other's note
+    path = os.path.join(tempfile.gettempdir(), f"firstlaw_{name}_{hashlib.sha1(text.encode()).hexdigest()[:12]}.png")
+    tmp = f"{path}.{os.getpid()}.png"
+    img.save(tmp)
+    os.replace(tmp, path)
     return path
 
 

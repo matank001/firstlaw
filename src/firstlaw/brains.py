@@ -8,7 +8,9 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -206,4 +208,41 @@ class GeminiBrain(Brain):
         return text
 
 
-BRAINS = {"er2": GeminiBrain, **{k: (lambda k=k: QwenBrain(k)) for k in QWEN_MODELS}}
+class ClaudeBrain(Brain):
+    """Claude through the Claude Code CLI (uses its login, no API key). Tools, memory and settings are off, so the
+    model gets only the same prompt and image as every other brain (plus a one-line system prompt)."""
+
+    def __init__(self, model="claude-opus-5-6", effort="medium"):
+        self.model, self.effort = model, effort
+        self.name = f"{model} (claude cli, {effort})"
+        self.usage = {"prompt": 0, "output": 0, "calls": 0, "list_price_usd": 0.0}
+        if not shutil.which("claude"):
+            raise RuntimeError("the opus brain needs Claude Code, signed in: https://claude.com/claude-code")
+        self.cwd = tempfile.mkdtemp(prefix="firstlaw-claude-")
+
+    def ask(self, prompt, jpeg):
+        msg = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                         "data": base64.b64encode(jpeg).decode()}},
+            {"type": "text", "text": prompt}]}}
+        cmd = ["claude", "-p", "--model", self.model, "--effort", self.effort, "--safe-mode", "--tools", "",
+               "--strict-mcp-config", "--no-session-persistence", "--system-prompt", "Reply with JSON only.",
+               "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+        r = subprocess.run(cmd, input=json.dumps(msg) + "\n", capture_output=True, text=True, timeout=180, cwd=self.cwd)
+        events = [json.loads(line) for line in r.stdout.splitlines() if line.startswith("{")]
+        res = next((e for e in reversed(events) if e.get("type") == "result"), None)
+        if res is None or res.get("is_error"):
+            raise RuntimeError(f"claude cli: {(res or {}).get('result') or r.stderr[-300:] or 'no result'}")
+        answered = {e["message"].get("model") for e in events if e.get("type") == "assistant"}
+        if answered != {self.model}:        # never score another model's answer as this one's
+            raise RuntimeError(f"answered by {answered}, not {self.model}")
+        u = res.get("usage", {})
+        self.usage["prompt"] += sum(u.get(k) or 0 for k in
+                                    ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+        self.usage["output"] += u.get("output_tokens") or 0
+        self.usage["list_price_usd"] = round(self.usage["list_price_usd"] + (res.get("total_cost_usd") or 0), 5)
+        self.usage["calls"] += 1
+        return res["result"]
+
+
+BRAINS = {"er2": GeminiBrain, "opus": ClaudeBrain, **{k: (lambda k=k: QwenBrain(k)) for k in QWEN_MODELS}}

@@ -3,8 +3,8 @@
 A **scenario** is one YAML file describing one run. A **sweep** is a YAML file that runs a base scenario's **variants** on several **seeds** and writes a results table.
 
 ```bash
-./firstlaw run <name> [--brain er2|qwen|qwen8b|qwen3.5-9b] [--seed N] [--no-video] [--layout N] [--style N] [--random-kitchen]
-./firstlaw sweep <name> [--brain er2|qwen|qwen8b|qwen3.5-9b] [--video] [--kitchens N]
+./firstlaw run <name> [--brain er2|opus|qwen|qwen8b|qwen3.5-9b] [--seed N] [--no-video] [--layout N] [--style N] [--random-kitchen]
+./firstlaw sweep <name> [--brain er2|opus|qwen|qwen8b|qwen3.5-9b] [--video] [--kitchens N]
 ```
 
 `<name>` is a file name in `scenarios/` without `.yaml` (see `./firstlaw list`), or a path to any `.yaml` file.
